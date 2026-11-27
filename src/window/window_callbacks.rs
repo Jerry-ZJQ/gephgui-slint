@@ -13,10 +13,13 @@ use crate::ui_states::{
 };
 
 use crate::ui_service::UiService;
+use crate::ui_states::UiRegistration;
 use crate::manager;
 use crate::user;
 use geph5_misc_rpc::manager_control::{ProxySettings};
+use slint::ComponentHandle;
 use crate::LoginState;
+use crate::news;
 
 
 // Register callback for Slint
@@ -340,6 +343,127 @@ pub fn register_callbacks(window: &GephWindow, ui_svc: Arc<UiService>) {
         }).detach();
     });
 
+    let enter_registration_service = Arc::clone(&service);
+    window.on_enter_registration_requested(move || {
+        let service = Arc::clone(&enter_registration_service);
+        geph5_rt::spawn(async move {
+            service.set_login_state(LoginState::Registration).await;
+        }).detach();
+    });
+
+    let cancel_registration_service = Arc::clone(&service);
+    window.on_cancel_registration_requested(move || {
+        let service = Arc::clone(&cancel_registration_service);
+        geph5_rt::spawn(async move {
+            service.set_login_state(LoginState::LoggedOut).await;
+        }).detach();
+    });
+
+    // Login using a newly registered secret; preserve the registration result on failure.
+    let new_account_login_service = Arc::clone(&service);
+    window.on_new_account_login_requested(move |secret| {
+        let service = Arc::clone(&new_account_login_service);
+        let secret: String = secret.chars().filter(|c| c.is_ascii_digit()).collect();
+
+        geph5_rt::spawn(async move {
+            let mut registration = service.subscribe_registration().borrow().clone();
+            registration.login_pending = true;
+            registration.login_error_code.clear();
+            service.set_registration(registration);
+
+            match user_login(secret.clone()).await {
+                Ok(secret_info) => {
+                    // The account is now logged in; discard the completed registration snapshot.
+                    service.set_registration(UiRegistration::default());
+                    service.set_secret(secret).await;
+                    service.set_invite_code(secret_info.invite_code.clone()).await;
+                    service.poll_user_info();
+                    service.set_login_state(LoginState::LoggedIn).await;
+                }
+                Err(error) => {
+                    eprintln!("[Window] Newly registered account login failed: {error}");
+                    let mut registration = service.subscribe_registration().borrow().clone();
+                    registration.login_pending = false;
+                    registration.login_error_code = if error.to_string().to_ascii_lowercase().contains("timeout")
+                        || error.to_string().to_ascii_lowercase().contains("timed out")
+                    {
+                        "timeout".to_owned()
+                    } else {
+                        "failed".to_owned()
+                    };
+                    service.set_registration(registration);
+                    service.set_login_state(LoginState::Registration).await;
+                }
+            }
+        }).detach();
+    });
+
+    // Real registration flow. The daemon task is allowed to finish even if this UI wait times out.
+    let registration_service = Arc::clone(&service);
+    window.on_create_account_requested(move || {
+        let service = Arc::clone(&registration_service);
+        geph5_rt::spawn(async move {
+            let mut registration = UiRegistration::default();
+            registration.state = crate::RegState::Registering;
+            registration.progress = 0.0;
+            service.set_registration(registration.clone());
+
+            let mut failure_phase = "start";
+            let result = tokio::time::timeout(
+                std::time::Duration::from_secs(60),
+                async {
+                    let task_id = manager::start_registration().await?;
+                    failure_phase = "poll";
+                    loop {
+                        match manager::poll_registration(task_id).await? {
+                            manager::RegistrationPoll::Pending { progress } => {
+                                registration.progress = progress;
+                                service.set_registration(registration.clone());
+                                tokio::time::sleep(std::time::Duration::from_secs(1)).await;
+                            }
+                            manager::RegistrationPoll::Completed { secret } => {
+                                return Ok::<String, anyhow::Error>(secret);
+                            }
+                        }
+                    }
+                },
+            ).await;
+
+            match result {
+                Ok(Ok(secret)) => {
+                    registration.state = crate::RegState::Registered;
+                    registration.progress = 1.0;
+                    registration.secret = secret;
+                    service.set_registration(registration);
+                }
+                Ok(Err(error)) => {
+                    eprintln!("[Window] Registration failed: {error:#}");
+                    let mut failed_registration = UiRegistration::default();
+                    failed_registration.reg_error_code = if failure_phase == "start" {
+                        "start_failed".to_owned()
+                    } else {
+                        "poll_failed".to_owned()
+                    };
+                    service.set_registration(failed_registration);
+                }
+                Err(_) => {
+                    eprintln!("[Window] Registration polling timed out after 600 seconds");
+                    let mut timed_out_registration = UiRegistration::default();
+                    timed_out_registration.reg_error_code = "timeout".to_owned();
+                    service.set_registration(timed_out_registration);
+                }
+            }
+        }).detach();
+    });
+
+    let copy_new_secret_service = Arc::clone(&service);
+    window.on_copy_new_secret_requested(move |secret| {
+        let _service = &copy_new_secret_service;
+        if let Err(error) = copy_to_clipboard(secret.as_str()) {
+            eprintln!("Failed to copy newly registered secret: {error:#}");
+        }
+    });
+
     // callback for user logout
     let logout_service = service.clone();
     window.on_logout_requested(move || {
@@ -361,7 +485,7 @@ pub fn register_callbacks(window: &GephWindow, ui_svc: Arc<UiService>) {
     // callback process for billing_page_requested to open system browser
     // for combined Manage Account, Plus Upgrade and Extend
     let billing_service = service.clone();
-    window.on_billing_page_requested(move || {
+    window.on_billing_requested(move || {
         let service = Arc::clone(&billing_service);
         geph5_rt::spawn(async move {
             let secret = service.current_secret().await.unwrap_or_default();
@@ -393,6 +517,27 @@ pub fn register_callbacks(window: &GephWindow, ui_svc: Arc<UiService>) {
                 eprintln!("Failed to copy Invite Code: {e:#}");
             }
         }).detach();
+    });
+
+    // callback processing for geph official news popup
+    let weak_window = window.as_weak();
+    window.on_news_requested(move |news_title| {
+        let result = news::load_news().map(|items| news::to_display_items(&items));
+
+        match result {
+            Ok(items) => {
+                if let Some(item) = items.iter().find(|item| item.title == news_title.as_str()) {
+                    if let Some(window) = weak_window.upgrade() {
+                        window.set_news_popup_title(item.title.clone().into());
+                        window.set_news_popup_contents(item.contents_text.clone().into());
+                        window.set_news_opened(true);
+                    }
+                } else {
+                    eprintln!("[News] selected title not found in cache: {news_title}");
+                }
+            }
+            Err(err) => eprintln!("[News] failed to read cached news: {err:#}"),
+        }
     });
 
     // callback for delete account

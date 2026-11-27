@@ -1,5 +1,5 @@
 import { Colors } from "../theme/colors.slint";
-import { About } from "../ui_state.slint";
+import { About } from "../ui_states.slint";
 import { Metrics } from "../theme/metrics.slint";
 
 export component NavButton inherits Rectangle {
@@ -36,20 +36,12 @@ export component NavButton inherits Rectangle {
 
         width: 28px;
         height: 28px;
-
-        horizontal-alignment: center;
-        vertical-alignment: center;
     }
 
     // An overlay to show the notification mark 
     popup_overlay := Rectangle {
         
         visible: show_notifier;
-
-        width: parent.width;
-        height: parent.height;
-
-        background: transparent;
 
         Rectangle {
             height: 8px;

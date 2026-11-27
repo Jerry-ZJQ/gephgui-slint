@@ -6,7 +6,7 @@ import { CountryFlags, Icons } from "../theme/resources.slint";
 import { Metrics } from "../theme/metrics.slint";
 import { HorizontalBox } from "std-widgets.slint";
 
-import { ConnInfo, SelectedServer, AccountStatus, LoginState, ConnectionState } from "../ui_state.slint";
+import { ConnInfo, SelectedServer, AccountStatus, LoginState, ConnectionState } from "../ui_states.slint";
 import { L10n } from "../l10n.slint";
 
 export component ConnectionCard inherits Rectangle {
@@ -33,8 +33,6 @@ export component ConnectionCard inherits Rectangle {
         ConnInfo.conn_state == ConnectionState.Connected ? ConnInfo.country : SelectedServer.country;
 
     callback clicked;
-
-    background: transparent;
 
     TouchArea {
 

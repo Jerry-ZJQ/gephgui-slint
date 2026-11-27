@@ -14,6 +14,7 @@
 //! `geph` CLI compile against, so the endpoint and the wire types cannot drift.
 
 use std::{future::Future, sync::LazyLock};
+use anyhow::{anyhow, bail, Result};
 
 use geph5_broker_protocol::{ExitConstraint, Credential, UserInfo, NetStatus};
 use geph5_misc_rpc::manager_control::{
@@ -345,6 +346,87 @@ pub async fn auth_secret(secret: String) -> anyhow::Result<AccountSecretStatus> 
     let resp = call_daemon_rpc(request).await?;
     println!("[RPC resp]: {resp:?}");
     Ok(resp)
+}
+
+// fetch geph official news via daemon_rpc
+pub async fn fetch_news(curr_lang: String) -> anyhow::Result<serde_json::Value> {
+    let request = JrpcRequest {
+        jsonrpc: "2.0".into(),
+        method: "latest_news".into(),
+        params: vec![json!(curr_lang)],
+        id: JrpcId::String("req_geph_news".into()),
+    };
+
+    let resp = call_daemon_rpc(request).await?;
+    // println!("[RPC resp]: {resp:?}");
+    Ok(resp)
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum RegistrationPoll {
+    Pending { progress: f32 },
+    Completed { secret: String },
+}
+
+// Trigger Registration start via daemon_rpc.
+pub async fn start_registration() -> anyhow::Result<i64> {
+    let request = JrpcRequest {
+        jsonrpc: "2.0".into(),
+        method: "start_registration".into(),
+        params: vec![],
+        id: JrpcId::String("start_registration".into()),
+    };
+
+    let response = daemon_rpc(request).await?;
+    // println!("[RPC resp: start_registration]: {response:#?}");
+    if let Some(error) = response.error {
+        bail!("start_registration daemon RPC error: {error:?}");
+    }
+    let result = response.result
+        .ok_or_else(|| anyhow!("start_registration returned no result"))?;
+    let task_id = serde_json::from_value::<i64>(result)
+        .map_err(|error| anyhow!("invalid start_registration task id: {error}"))?;
+    Ok(task_id)
+}
+
+// Poll registration progress and result (secret) after registration start
+pub async fn poll_registration(task_id: i64) -> anyhow::Result<RegistrationPoll> {
+    let request = JrpcRequest {
+        jsonrpc: "2.0".into(),
+        method: "poll_registration".into(),
+        params: vec![json!(task_id)],
+        id: JrpcId::String("poll_registration".into()),
+    };
+
+    let response = daemon_rpc(request).await?;
+    // println!("[RPC resp: poll_registration task_id={task_id}]: {response:#?}");
+    if let Some(error) = response.error {
+        bail!("poll_registration daemon RPC error: {error:?}");
+    }
+    let resp = response.result
+        .ok_or_else(|| anyhow!("poll_registration returned no result"))?;
+
+    let object = resp
+        .as_object()
+        .ok_or_else(|| anyhow!("poll_registration returned a non-object result"))?;
+
+    // Registration is complete when received secret is not "null" 
+    if let Some(secret) = object.get("secret").and_then(Value::as_str) {
+        if !secret.trim().is_empty() {
+            return Ok(RegistrationPoll::Completed { secret: secret.to_owned() });
+        }
+    }
+
+    let progress = object
+        .get("progress")
+        .and_then(Value::as_f64)
+        .ok_or_else(|| anyhow!("poll_registration result has no numeric progress"))?;
+
+    if !progress.is_finite() || !(0.0..=1.0).contains(&progress) {
+        bail!("poll_registration returned invalid progress: {progress}");
+    }
+
+    Ok(RegistrationPoll::Pending { progress: progress as f32 })
 }
 
 // Delete Account via broker_rpc

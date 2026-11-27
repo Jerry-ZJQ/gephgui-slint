@@ -2,7 +2,7 @@ import { Switch, ComboBox, SpinBox, VerticalBox } from "std-widgets.slint";
 import { Metrics } from "../theme/metrics.slint";
 import { Typography } from "../theme/typography.slint";
 import { Colors } from "../theme/colors.slint";
-import { SettingActions } from "../ui_state.slint";
+import { SettingActions } from "../ui_states.slint";
 import { StdButton } from "std_button.slint";
 import { IconButton } from "icon_button.slint";
 import { Icons } from "../theme/resources.slint";
@@ -182,8 +182,6 @@ export component SettingSpinBox inherits Rectangle {
 export component SettingSection inherits Rectangle {
 
     in property <string> setting_type;
-
-    background: transparent;
 
     VerticalLayout {
 

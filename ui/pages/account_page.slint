@@ -4,7 +4,7 @@ import { Metrics } from "../theme/metrics.slint";
 import { Typography } from "../theme/typography.slint";
 import { AnimationBar } from "../controls/animation_bar.slint";
 
-import { LoginState, AccountStatus } from "../ui_state.slint";
+import { LoginState, AccountStatus, RegState, RegistrationInfo } from "../ui_states.slint";
 import { L10n } from "../l10n.slint";
 
 
@@ -13,7 +13,10 @@ export component AccountLogInView inherits Rectangle {
     in property <string> login_helptext;
     in property <color> helptext_color;
 
+    in property <bool> authenticating;
+
     callback login_requested(string);
+    callback enter_register();
 
     background: Colors.background;
 
@@ -23,43 +26,46 @@ export component AccountLogInView inherits Rectangle {
         spacing: Metrics.spacing_medium;
 
         LogInCard {
+            authenticating: root.authenticating;
             login_helptext: root.login_helptext;
             helptext_color: root.helptext_color;
             login_clicked(secret) => {
                 root.login_requested(secret);
             }
+            register_clicked => {
+                root.enter_register();
+            }
         }
     }
 }
 
-export component LoggingWaitView inherits Rectangle {
+// export component LoggingWaitView inherits Rectangle {
 
-    background: Colors.background;
+//     background: Colors.background;
 
-    VerticalLayout {
+//     VerticalLayout {
 
-        padding: Metrics.padding_large;
-        spacing: Metrics.spacing_medium;
+//         padding: Metrics.padding_large;
+//         spacing: Metrics.spacing_medium;
 
-        Text {
-            text: L10n.text.authenticating;
-            font-size: Typography.font_section;
-            font-weight: Typography.weight_title;
-            color: Colors.text_main;
-        }
+//         Text {
+//             text: L10n.text.authenticating;
+//             font-size: Typography.font_section;
+//             font-weight: Typography.weight_title;
+//             color: Colors.text_main;
+//         }
 
-        AnimationBar {
-            bar_height: Metrics.conn_anime_height;
-            bar_color: Colors.std_button;
-            running: true;
-            background: transparent;
-        }
+//         AnimationBar {
+//             bar_height: Metrics.conn_anime_height;
+//             bar_color: Colors.std_button;
+//             running: true;
+//         }
 
-        Rectangle {
-            vertical-stretch: 1;
-        }
-    }
-}
+//         Rectangle {
+//             vertical-stretch: 1;
+//         }
+//     }
+// }
 
 export component AccountLoggedView inherits Rectangle {
 
@@ -102,7 +108,19 @@ export component AccountLoggedView inherits Rectangle {
 
 export component AccountRegView inherits Rectangle {
 
-    callback login_requested(secret: string);
+    in property <RegistrationInfo> registration: {
+        state: RegState.Unregistered,
+        progress: 0.0,
+        secret: "",
+        login_pending: false,
+        login_error_code: "",
+        reg_error_code: "",
+    };
+
+    callback start_reg();
+    callback cancel_reg();
+    callback new_account_login(new_secret: string);
+    callback copy_new_secret_requested(secret: string);
 
     background: Colors.background;
 
@@ -111,8 +129,19 @@ export component AccountRegView inherits Rectangle {
         spacing: Metrics.spacing_medium;
 
         AccountRegCard {
-            login_clicked(secret) => {
-                root.login_requested(secret);
+            registration: root.registration;
+
+            start_reg_clicked() => {
+                root.start_reg();
+            }
+            cancel_reg_clicked => {
+                root.cancel_reg();
+            }
+            login_clicked(new_secret) => {
+                root.new_account_login(new_secret);
+            }
+            copy_secret_clicked(secret) => {
+                root.copy_new_secret_requested(secret);
             }
         }
     }
@@ -121,10 +150,17 @@ export component AccountRegView inherits Rectangle {
 export component AccountPage inherits Rectangle {
 
     in property <LoginState> logging_state;
+    in property <RegistrationInfo> registration: { state: RegState.Unregistered, progress: 0.0, secret: "", login_pending: false, login_error_code: "", reg_error_code: "" };
 
     callback login_requested(string);
     callback logout_requested();
     callback manage_account_requested();
+
+    callback enter_registration_requested();
+    callback start_register();
+    callback cancel_registration_requested();
+    callback new_account_login_requested(secret: string);
+    callback copy_new_secret_requested(secret: string);
 
     callback delete_account_requested();
 
@@ -135,12 +171,40 @@ export component AccountPage inherits Rectangle {
 
     if logging_state == LoginState.LoggedOut : AccountLogInView {
         login_helptext: L10n.text.login-help;
+        helptext_color: Colors.text_main;
         login_requested(secret) => {
             root.login_requested(secret);
         }
+        enter_register() => {
+            root.enter_registration_requested();
+        }
     }
 
-    if logging_state == LoginState.Authenticating : LoggingWaitView {}
+    if logging_state == LoginState.SecretInvalid : AccountLogInView {
+        login_helptext: L10n.text.login-invalid-help;
+        helptext_color: Colors.status_dot_red;
+        login_requested(secret) => {
+            root.login_requested(secret);
+        }
+        enter_register() => {
+            root.enter_registration_requested();
+        }
+    }
+
+    if logging_state == LoginState.Timeout : AccountLogInView {
+        login_helptext: L10n.text.login-timeout-help;
+        helptext_color: Colors.status_dot_red;
+        login_requested(secret) => {
+            root.login_requested(secret);
+        }
+        enter_register() => {
+            root.enter_registration_requested();
+        }
+    }
+
+    if logging_state == LoginState.Authenticating : AccountLogInView {
+        authenticating: true;
+    }
 
     if logging_state == LoginState.LoggedIn : AccountLoggedView {
 
@@ -163,19 +227,19 @@ export component AccountPage inherits Rectangle {
         }
     }
 
-    if logging_state == LoginState.SecretInvalid : AccountLogInView {
-        login_helptext: L10n.text.login-invalid-help;
-        helptext_color: Colors.status_dot_red;
-        login_requested(secret) => {
-            root.login_requested(secret);
+    if logging_state == Registration : AccountRegView {
+        registration: root.registration;
+        start_reg() => {
+            root.start_register();
         }
-    }
-
-    if logging_state == LoginState.Timeout : AccountLogInView {
-        login_helptext: L10n.text.login-timeout-help;
-        helptext_color: Colors.status_dot_red;
-        login_requested(secret) => {
-            root.login_requested(secret);
+        copy_new_secret_requested(secret) => {
+            root.copy_new_secret_requested(secret);
+        }
+        cancel_reg() => {
+            root.cancel_registration_requested();
+        }
+        new_account_login(new_secret) => {
+            root.new_account_login_requested(new_secret);
         }
     }
 }

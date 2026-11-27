@@ -1,0 +1,185 @@
+import { Colors } from "../theme/colors.slint";
+import { Metrics } from "../theme/metrics.slint";
+import { VerticalBox, ProgressIndicator } from "std-widgets.slint";
+import { StdButton } from "std_button.slint";
+import { Icons } from "../theme/resources.slint";
+import { Typography } from "../theme/typography.slint";
+import { VerticalLineDivider } from "divider.slint";
+
+import { AccountStatus } from "../ui_states.slint";
+import { L10n } from "../l10n.slint";
+import { AnimationBar } from "animation_bar.slint";
+import { LoginState } from "../ui_states.slint";
+
+export component SubscriptionCard inherits Rectangle {
+
+    private property <image> level_icon: AccountStatus.account_level == "Plus"
+        ? Icons.plus_icon
+        : Icons.free_icon;
+    in property <string> level_title: AccountStatus.account_level;
+
+    callback upgrade_clicked();
+
+    VerticalLayout {
+
+        spacing: Metrics.spacing_small;
+
+        Text {
+            text: L10n.text.subscription;
+            font-size: Typography.font_section;
+            font-weight: Typography.weight_title;
+            color: Colors.text_main;
+        }
+
+        Rectangle {
+            background: Colors.card;
+            border-color: Colors.divider;
+            border-radius: Metrics.radius_card;
+            border-width: Metrics.outline_slim;
+
+            VerticalLayout {
+                padding: Metrics.padding_large;
+                spacing: Metrics.spacing_medium;
+
+                if AccountStatus.login_status == LoginState.Authenticating : AnimationBar {
+                    bar_height: Metrics.conn_anime_height;
+                    bar_color: Colors.std_button;
+                    running: true;
+                }
+
+                if AccountStatus.login_status != LoginState.LoggedIn 
+                && AccountStatus.login_status != LoginState.Authenticating : Text {
+                    text: L10n.text.login_first;
+                    font-size: Typography.font_body;
+                    font-weight: Typography.weight_title;
+                    color: Colors.text_main;
+                    wrap: word-wrap;
+                }
+
+                if AccountStatus.login_status == LoginState.LoggedIn : VerticalLayout {
+
+                    spacing: Metrics.spacing_medium;
+
+                    VerticalLayout {
+
+                        HorizontalLayout {
+                            
+                            spacing: Metrics.spacing_medium;
+
+                            Image {
+                                source: level_icon;
+                                height: 24px;
+                                width: 24px;
+                                y: ( parent.height - self.height ) / 2;
+                            }
+
+                            Text {
+                                text: level_title;
+                                font-size: Typography.font_section;
+                                font-weight: Typography.weight_title;
+                                color: Colors.text_main;
+                                horizontal-alignment: left;
+                                vertical-alignment: center;
+                            }
+
+                            StdButton {
+                                btn_text: AccountStatus.account_level == "Plus"
+                                    ? L10n.text.extend
+                                    : L10n.text.upgrade;
+                                height: Metrics.server_button_height;
+                                y: (parent.height - self.height ) / 2;
+                                width: self.preferred-width + Metrics.radius_button * 2;
+                                clicked => {
+                                    root.upgrade_clicked();
+                                }
+                            }
+                        }
+
+                        if AccountStatus.account_level == "Plus" : HorizontalLayout {
+
+                            spacing: Metrics.spacing_medium;
+                            
+                            Image {
+                                source: Icons.calendar;
+                                height: 24px;
+                                width: 24px;
+                                y: ( parent.height - self.height ) / 2;
+                            }
+
+                            VerticalLayout {
+
+                                Text {
+                                    text: L10n.text.expire + AccountStatus.expire_date;
+                                    font-size: Typography.font_body;
+                                    color: Colors.text_main;
+                                    wrap: word-wrap;
+                                }
+
+                                Text {
+                                    text: L10n.text.days-remain + AccountStatus.remaining_days;
+                                    font-size: Typography.font_body;
+                                    color: Colors.text_main;
+                                    wrap: word-wrap;
+                                }
+                            }
+                        }
+                    }
+
+                    VerticalLineDivider {}
+
+                    if AccountStatus.account_level == "Plus" : HorizontalLayout {
+
+                        spacing: Metrics.spacing_medium;
+
+                        Image {
+                            source: Icons.data_usage;
+                            height: 24px;
+                            width: 24px;
+                            y: ( parent.height - self.height ) / 2;
+                        }
+
+                        Rectangle {
+
+                            VerticalLayout {
+
+                                spacing: Metrics.spacing_tiny;
+
+                                Text {
+                                    text:
+                                        AccountStatus.remaining_usage == "Unlimited"
+                                        ? L10n.text.unlimited
+                                        : AccountStatus.remaining_usage;
+                                    font-size: Typography.font_body;
+                                    color: Colors.text_main;
+                                }
+
+                                ProgressIndicator {
+                                    height: 8px;
+                                    progress: {
+                                        AccountStatus.remaining_usage == "Unlimited"
+                                        ? 100%
+                                        : AccountStatus.remaining_percentage;
+                                    }
+                                }
+
+                                if AccountStatus.remaining_usage != "Unlimited" : Text {
+                                    text: L10n.text.renew + AccountStatus.renew_date;
+                                    font-size: Typography.font_sub_body;
+                                    color: Colors.text_main;
+                                }
+                            }
+                        }
+                    }
+
+                    if AccountStatus.account_level != "Plus" : Text {
+                        text: L10n.text.free-note;
+                        color: Colors.text_main;
+                        font-size: Typography.font_body;
+                        wrap: word-wrap;
+                        height: self.preferred-height;
+                    }
+                }
+            }
+        }
+    }
+}

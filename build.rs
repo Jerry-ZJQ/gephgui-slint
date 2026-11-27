@@ -74,7 +74,7 @@ fn generate_l10n() {
     );
 
     let slint_path = manifest_dir.join("ui/l10n.slint");
-    let english_path = manifest_dir.join("locales/en-US.json");
+    let english_path = manifest_dir.join("locales/en.json");
 
     println!("cargo:rerun-if-changed={}", slint_path.display());
     println!("cargo:rerun-if-changed={}", english_path.display());

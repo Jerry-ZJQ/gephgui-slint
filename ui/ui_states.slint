@@ -17,6 +17,24 @@ export enum LoginState {
     LoggedIn,
     SecretInvalid,
     Timeout,
+    Registration
+}
+
+export enum RegState {
+    Unregistered,
+    Registering,
+    Registered,
+    RegError,
+    RegTimeout,
+}
+
+export struct RegistrationInfo {
+    state: RegState,
+    progress: float,
+    secret: string,
+    login_pending: bool,
+    login_error_code: string,
+    reg_error_code: string,
 }
 
 export enum LoadLevel { 
@@ -43,8 +61,6 @@ export global ConnInfo {
     in property <string> city;
     in property <string> exit_ip;
     in property <[SessionGroup]> sessions;
-    // in property <string> bridge_ip;
-    // in property <string> protocol;
 }
 
 export global AccountStatus {
@@ -52,7 +68,7 @@ export global AccountStatus {
     in property <string> secret: "123456781234567812345678";
     in property <string> secret_mask: "••••••••••••••••••••••••";
     in property <string> invite_code: "TEST_INVITE_CODE";
-    in property <string> account_level;
+    in property <string> account_level: "Unknown";
     in property <string> expire_date;
     in property <string> remaining_days;
     in property <string> remaining_usage;
@@ -66,6 +82,20 @@ export struct ServerEntry {
     load: string,
     load_level: LoadLevel,
     enabled: bool,
+}
+
+// Timestamped maintenance note (2026-11-22): UI-ready official news payload.
+export struct OfficialNewsEntry {
+    title: string,
+    date: string,
+    contents: string,
+    important: bool,
+    links: [string],
+    link-labels: [string],
+}
+
+export global OfficialNews {
+    in property <[OfficialNewsEntry]> items;
 }
 
 export struct ServerSection {

@@ -8,14 +8,17 @@ import { Icons } from "../theme/resources.slint";
 import { NewsCard } from "../controls/news_card.slint";
 import { IconButton } from "../controls/icon_button.slint";
 import { L10n } from "../l10n.slint";
-import { About } from "../ui_state.slint";
-import { NewsItem } from "../controls/news_item.slint";
+import { About, OfficialNews } from "../ui_states.slint";
+import { NewsItem, UpdateNotice } from "../controls/news_item.slint";
 
 export component AboutPage inherits Rectangle {
 
     private property <string> github_url: "https://github.com/Jerry-ZJQ/geph-slint-pkg";
+    private property <string> slint_url: "https://slint.dev";
     private property <string> geph_forum_url: "https://community.geph.io/t/topic/22395";
     private property <string> geph_official_url: "https://geph.io/";
+
+    callback news_selected(news_title: string);
 
     background: Colors.background;
 
@@ -27,11 +30,23 @@ export component AboutPage inherits Rectangle {
         NewsCard {
             vertical-stretch: 1;
 
-            if About.update-available : NewsItem {
-                news_title: L10n.text.update-available;
-                news_body: About.latest-version + L10n.text.go-for-update;
+            if About.update-available : UpdateNotice {
+                title: L10n.text.update-available;
+                summary: About.latest-version + L10n.text.go-for-update;
                 clickable: true;
                 url: About.release-url;
+            }
+
+            // List all geph official news
+            for item in OfficialNews.items : NewsItem {
+                category: L10n.text.geph-official;
+                title: item.title;
+                summary: item.date + " " + (item.important ? L10n.text.important : "");
+                clickable: true;
+
+                selected(news_title) => {
+                    root.news_selected(news_title);
+                }
             }
 
             Rectangle {
@@ -40,13 +55,20 @@ export component AboutPage inherits Rectangle {
         }
 
         HorizontalLayout {
-            spacing: Metrics.spacing_large;
+            spacing: Metrics.spacing_medium;
 
             IconButton {
                 btn_icon: Icons.github;
-                icon_scale: 0.8;
+                icon_scale: 0.85;
                 clicked => {
                     Platform.open-url(github_url);
+                }
+            }
+            IconButton {
+                btn_icon: Icons.slint;
+                icon_scale: 0.75;
+                clicked => {
+                    Platform.open-url(slint_url);
                 }
             }
             IconButton {
@@ -79,8 +101,7 @@ export component AboutPage inherits Rectangle {
             font-size: Typography.font_caption;
             color: Colors.text_main;
             wrap: word-wrap;
-            vertical-alignment: center;
-            horizontal-alignment: center;
+            horizontal-alignment: left;
         }
     }
 }

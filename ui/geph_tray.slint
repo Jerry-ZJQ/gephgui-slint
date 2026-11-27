@@ -10,7 +10,7 @@ import {
     SelectedServer,
     AccountStatus,
     SettingActions,
-} from "ui_state.slint";
+} from "ui_states.slint";
 
 import { L10n, Localization } from "l10n.slint";
 
@@ -42,7 +42,7 @@ export component GephTray inherits SystemTrayIcon {
             ? ConnInfo.country + " / " + ConnInfo.city
             : root.selected_server;
 
-    in property <bool> item_enabled: AccountStatus.login_status != LoggedOut;
+    in property <bool> item_enabled: AccountStatus.login_status == LoggedIn;
 
     Menu {
         MenuItem {

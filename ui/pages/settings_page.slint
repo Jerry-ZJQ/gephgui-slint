@@ -3,14 +3,14 @@ import { SettingSwitch, SettingComboBox, SettingSpinBox, SettingSection } from "
 import { Metrics } from "../theme/metrics.slint";
 import { ScrollView, Switch } from "std-widgets.slint";
 
-import { TunnelSettings, ProxySettings, SettingActions, AccountStatus, LoginState, UserPrefs } from "../ui_state.slint";
+import { TunnelSettings, ProxySettings, SettingActions, AccountStatus, LoginState, UserPrefs } from "../ui_states.slint";
 import { L10n } from "../l10n.slint";
 
 export component SettingsPage inherits Rectangle {
 
     private property <bool> proxy_enabled: ProxySettings.enabled;
 
-    in property <bool> show_settings: AccountStatus.login_status != LoggedOut ? true : false;
+    in property <bool> show_settings: AccountStatus.login_status == LoggedIn ? true : false;
     in property <bool> plus_features: AccountStatus.account_level == "Plus" ? true : false;
 
     callback setting_changed(action: SettingActions, value: int);

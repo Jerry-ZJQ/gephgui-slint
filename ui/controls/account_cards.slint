@@ -5,17 +5,19 @@ import { Metrics } from "../theme/metrics.slint";
 import { SecretInput } from "secret_input.slint";
 import { AnimationBar } from "animation_bar.slint";
 import { VerticalLineDivider } from "divider.slint";
-import { GridBox } from "std-widgets.slint";
-import { AccountStatus } from "../ui_state.slint";
+import { GridBox, ProgressIndicator } from "std-widgets.slint";
+import { AccountStatus, RegState, RegistrationInfo, LoginState } from "../ui_states.slint";
 import { L10n } from "../l10n.slint";
 import { IconButton} from "icon_button.slint";
 import { Icons } from "../theme/resources.slint";
 
 export component LogInCard inherits Rectangle {
 
-    in property <string> login_helptext: L10n.text.login-help;
-    in property <string> reg_helptext: L10n.text.register-help;
-    in property <color> helptext_color: Colors.text_main;
+    in property <string> login_helptext: L10n.text.login_help;
+    in property <string> reg_helptext: L10n.text.register_help;
+    in property <color> helptext_color;
+
+    in property <bool> authenticating: false;
 
     callback login_clicked(string);
     callback register_clicked();
@@ -41,7 +43,7 @@ export component LogInCard inherits Rectangle {
             VerticalLayout {
                 
                 padding: Metrics.padding_large;
-                spacing: Metrics.spacing_small;
+                spacing: Metrics.spacing_medium;
 
                 secret_input := SecretInput {
                     enter_pressed(secret) => {
@@ -49,19 +51,38 @@ export component LogInCard inherits Rectangle {
                     }
                 }
 
-                Text {
+                if !authenticating : Text {
                     text: login_helptext;
                     font-size: Typography.font_body;
                     color: helptext_color;
                     wrap: word-wrap;
+                    horizontal-alignment: left;
+                    height: self.preferred-height;
+                }
+
+                if authenticating : AnimationBar {
+                    bar_height: Metrics.conn_anime_height;
+                    bar_color: Colors.std_button;
+                    running: true;
                 }
 
                 login_button := StdButton {
                     btn_text: L10n.text.login;
+                    btn_color: !authenticating
+                        ? Colors.std_button
+                        : Colors.status_dot_gray;
+
+                    click_enabled: !authenticating;
                     clicked() => {
                         root.login_clicked(secret_input.secret);
                     }
                 }
+
+                Rectangle {
+                    vertical-stretch: 1;
+                }
+
+                VerticalLineDivider {}
 
                 Text {
                     text: reg_helptext;
@@ -73,19 +94,17 @@ export component LogInCard inherits Rectangle {
                 register_button := StdButton {
                     btn_text: L10n.text.register;
                     hollowed: true;
-                    // disable button since account registration is in development
-                    click_enabled: false;
-                    btn_color: Colors.status_dot_gray;
+                    btn_color: !authenticating
+                        ? Colors.std_button
+                        : Colors.status_dot_gray;
+
+                    click_enabled: !authenticating;
 
                     clicked => {
                         root.register_clicked();
                     }
                 }
             }
-        }
-
-        Rectangle {
-            vertical-stretch: 1;
         }
     }
 }
@@ -374,7 +393,21 @@ export component AccountInfoCard inherits Rectangle {
 
 export component AccountRegCard inherits Rectangle {
 
+    in property <RegistrationInfo> registration: { 
+        state: RegState.Unregistered,
+        progress: 0.0,
+        secret: "",
+        login_pending: false,
+        login_error_code: "",
+        reg_error_code: ""
+    };
+
+    in-out property <bool> secret_copied: false;
+
+    callback start_reg_clicked();
+    callback cancel_reg_clicked();
     callback login_clicked(secret: string);
+    callback copy_secret_clicked(secret: string);
 
     VerticalLayout {
         spacing: Metrics.spacing_small;
@@ -393,9 +426,147 @@ export component AccountRegCard inherits Rectangle {
             border-width: Metrics.outline_slim;
             background: Colors.card;
 
-            VerticalLayout {
+            if registration.state == RegState.Unregistered : VerticalLayout {
                 padding: Metrics.padding_large;
-                spacing: Metrics.spacing_small;
+                spacing: Metrics.spacing_medium;
+
+                Text {
+                    text: L10n.text.reg_notice;
+                    font-size: Typography.font_body;
+                    color: Colors.text_main;
+                    wrap: word-wrap;
+                }
+
+                Rectangle {
+                    vertical-stretch: 1;
+                }
+
+                if registration.reg_error_code != "" : Text {
+                    text: registration.reg_error_code == "timeout"
+                        ? L10n.text.reg_timeout_notice
+                        : registration.reg_error_code == "start_failed"
+                            ? L10n.text.reg_start_error_notice
+                            : L10n.text.reg_poll_error_notice;
+                    font-size: Typography.font_body;
+                    color: Colors.status_dot_red;
+                    wrap: word-wrap;
+                }
+
+                StdButton {
+                    btn_text: L10n.text.start_reg;
+                    clicked() => {
+                        start_reg_clicked();
+                    }
+                }
+
+                StdButton {
+                    btn_text: L10n.text.cancel_reg;
+                    hollowed: true;
+                    clicked() => {
+                        cancel_reg_clicked();
+                    }
+                }
+            }
+
+            if registration.state == RegState.Registering : VerticalLayout {
+                padding: Metrics.padding_large;
+                spacing: Metrics.spacing_medium;
+
+                Text {
+                    text: L10n.text.reg_wait_notice;
+                    font-size: Typography.font_body;
+                    color: Colors.text_main;
+                    wrap: word-wrap;
+                }
+
+                ProgressIndicator {
+                    height: 8px;
+                    progress: { root.registration.progress }
+                }
+
+                Rectangle {
+                    vertical-stretch: 1;
+                }
+            }
+
+            if registration.state == RegState.Registered : VerticalLayout {
+                padding: Metrics.padding_large;
+                spacing: Metrics.spacing_medium;
+
+                Text {
+                    text: L10n.text.reg-finish-notice;
+                    font-size: Typography.font_body;
+                    color: Colors.text_main;
+                    wrap: word-wrap;
+                }
+
+                VerticalLineDivider {}
+
+                HorizontalLayout {
+                    Text {
+                        text: root.registration.secret;
+                        font-size: Typography.font_section;
+                        font-weight: Typography.weight_title;
+                        wrap: char-wrap;
+                    }
+
+                    copy-new-secret := IconButton {
+                        height: Typography.font_section;
+                        width: self.height;
+                        hollowed: false;
+                        btn_icon: root.secret_copied ? Icons.check : Icons.copy;
+                        btn_color: transparent;
+                        clicked => {
+                            root.copy_secret_clicked(root.registration.secret);
+                            root.secret_copied = true;
+                            self.click_enabled = false;
+                        }
+                        Timer {
+                            interval: 2000ms;
+                            running: root.secret_copied;
+                            triggered => {
+                                root.secret_copied = false;
+                                copy-new-secret.click_enabled = true;
+                            }
+                        }
+                    }
+                }
+
+                Rectangle {
+                    vertical-stretch: 1;
+                }
+
+                VerticalLayout {
+                    spacing: Metrics.spacing_small;
+
+                    if registration.login_pending : AnimationBar {
+                        bar_height: Metrics.conn_anime_height;
+                        bar_color: Colors.std_button;
+                        running: true;
+                    }
+
+                    if registration.login_error_code != "" : Text {
+                        text: registration.login_error_code == "timeout"
+                            ? L10n.text.reg-login-timeout-notice
+                            : L10n.text.reg-login-fail-notice;
+
+                        font-size: Typography.font_body;
+                        color: Colors.status_dot_red;
+                        wrap: word-wrap;
+                    }
+                }
+
+                StdButton {
+                    btn_text: L10n.text.login;
+                    click_enabled: !root.registration.login_pending;
+                    btn_color: root.registration.login_pending
+                        ? Colors.status_dot_gray
+                        : Colors.std_button;
+
+                    clicked => {
+                        login_clicked(root.registration.secret);
+                    }
+                }
             }
         }
     }

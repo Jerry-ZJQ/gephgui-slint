@@ -2,7 +2,7 @@ import { NavButton } from "../controls/nav_button.slint";
 import { Colors } from "../theme/colors.slint";
 import { Icons } from "../theme/resources.slint";
 
-import { AccountStatus, LoginState, About } from "../ui_state.slint";
+import { AccountStatus, LoginState, About } from "../ui_states.slint";
 
 export component SideBar inherits Rectangle {
 
@@ -51,7 +51,6 @@ export component SideBar inherits Rectangle {
 
         Rectangle {
             vertical-stretch: 1;
-            background: transparent;
         }
     }
 }

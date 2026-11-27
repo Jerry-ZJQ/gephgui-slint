@@ -4,7 +4,7 @@ import { Typography } from "../theme/typography.slint";
 import { ScrollView, GridBox } from "std-widgets.slint";
 import { L10n } from "../l10n.slint";
 import { VerticalLineDivider } from "divider.slint";
-import { ConnInfo } from "../ui_state.slint";
+import { ConnInfo } from "../ui_states.slint";
 
 export component SessionCard inherits Rectangle {
 
@@ -31,7 +31,7 @@ export component SessionCard inherits Rectangle {
 
             VerticalLayout {
                 padding: Metrics.padding_large;
-                spacing: Metrics.spacing_small;
+                spacing: Metrics.spacing_medium;
 
                 HorizontalLayout {
                     Text {
@@ -78,6 +78,8 @@ export component SessionCard inherits Rectangle {
                 }
 
                 GridLayout {
+                    spacing-vertical: Metrics.spacing_small;
+
                     for session[index] in ConnInfo.sessions : Row {
                         Text {
                             text: session.count > 1
@@ -121,6 +123,7 @@ export component SessionCard inherits Rectangle {
                     text: L10n.text.disconnected;
                     font-size: Typography.font_body;
                     font-weight: Typography.weight_title;
+                    color: Colors.text_main;
                 }
 
                 Rectangle {

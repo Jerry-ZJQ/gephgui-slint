@@ -3,7 +3,7 @@ import { SideBar } from "layout/side_bar.slint";
 import { BottomBar } from "layout/bottom_bar.slint";
 
 import { ConnectionCard } from "controls/connection_card.slint";
-import { PopupContainer} from "popup/popup_server.slint";
+import { ServerPopup} from "popup/popup_server.slint";
 
 import { HomePage } from "pages/home_page.slint";
 import { AccountPage } from "pages/account_page.slint";
@@ -20,12 +20,16 @@ import { AccountInfoCard } from "controls/account_cards.slint";
 
 import {
     LoginState,
+    RegState,
+    RegistrationInfo,
     AccountStatus,
     ConnInfo,
     SelectedServer,
     SettingActions,
     About,
-} from "ui_state.slint";
+    OfficialNews,
+    OfficialNewsEntry,
+} from "ui_states.slint";
 
 import { GephTray } from "geph_tray.slint";
 export { GephTray } from "geph_tray.slint";
@@ -34,11 +38,14 @@ import "resources/fonts/InterVariable.ttf";
 import "resources/fonts/InterVariable-italic.ttf";
 
 import { Localization, L10n } from "l10n.slint";
+import { NewsPopup } from "popup/popup_news.slint";
 export { Localization, L10n } from "l10n.slint";
 
 // export globals for Rust sync & callbacks
 export { 
     LoginState, 
+    RegState,
+    RegistrationInfo,
     AccountStatus, 
     ConnInfo, 
     SelectedServer, 
@@ -49,14 +56,14 @@ export {
     SettingActions,
     UserPrefs,
     About,
-} from "ui_state.slint";
+    OfficialNews,
+} from "ui_states.slint";
 
 export component GephWindow inherits Window {
 
     // Using Inter as the default Western font
     // Non-western texts should fall back to system's default
     default-font-family: "Inter Variable";
-    // default-font-family: "Helvetica Neue";
 
     icon: Icons.gephlogo;
 
@@ -65,7 +72,10 @@ export component GephWindow inherits Window {
     in-out property <bool> server_popup_opened: false;
     in-out property <bool> connect_toggled: false;
 
-    // in-out property <bool> anime_run: false;
+    in-out property <bool> news_opened: false;
+    in-out property <string> news_popup_title: "";
+    in-out property <string> news_popup_contents: "";
+    in-out property <RegistrationInfo> registration: { state: RegState.Unregistered, progress: 0.0, secret: "", login_pending: false, login_error_code: "", reg_error_code: "" };
 
     private property <string> current_title:
         server_popup_opened ? L10n.text.select-server :
@@ -77,10 +87,15 @@ export component GephWindow inherits Window {
 
     callback login_requested(secret: string);
     callback logout_requested();
-    callback billing_page_requested();
+    callback billing_requested();
     callback auto_selected();
     callback exit_selected(country: string, city: string);
 
+    callback create_account_requested();
+    callback enter_registration_requested();
+    callback cancel_registration_requested();
+    callback copy_new_secret_requested(secret: string);
+    callback new_account_login_requested(secret: string);
     callback delete_account_requested();
 
     callback toggle_connect();
@@ -94,6 +109,8 @@ export component GephWindow inherits Window {
     callback copy_secret_requested();
     callback copy_inv_code_requested();
 
+    callback news_requested(news_title: string);
+
     title: "Geph";
 
     width: Metrics.main_window_width;
@@ -102,8 +119,6 @@ export component GephWindow inherits Window {
     background: Colors.background;
 
     VerticalLayout {
-
-        spacing: 0px;
 
         TitleBar {
             geph_logo: Icons.gephlogo;
@@ -114,8 +129,6 @@ export component GephWindow inherits Window {
 
             vertical-stretch: 1;
 
-            spacing: 0px;
-
             SideBar {
                 current_page <=> root.current_page;
                 account_page_selected => {
@@ -125,15 +138,16 @@ export component GephWindow inherits Window {
 
             if (root.current_page == 0) : HomePage {
                 extend_requested => {
-                    root.billing_page_requested();
+                    root.billing_requested();
                 }
                 upgrade_requested => {
-                    root.billing_page_requested();
+                    root.billing_requested();
                 }
             }
 
             if (root.current_page == 1) : AccountPage {
                 logging_state: AccountStatus.login_status;
+                registration: root.registration;
 
                 login_requested(secret) => {
                     root.login_requested(secret);
@@ -145,7 +159,23 @@ export component GephWindow inherits Window {
                 }
 
                 manage_account_requested => {
-                    root.billing_page_requested();
+                    root.billing_requested();
+                }
+
+                start_register => {
+                    root.create_account_requested();
+                }
+                enter_registration_requested => {
+                    root.enter_registration_requested();
+                }
+                cancel_registration_requested => {
+                    root.cancel_registration_requested();
+                }
+                copy_new_secret_requested(secret) => {
+                    root.copy_new_secret_requested(secret);
+                }
+                new_account_login_requested(secret) => {
+                    root.new_account_login_requested(secret);
                 }
 
                 delete_account_requested => {
@@ -177,15 +207,9 @@ export component GephWindow inherits Window {
             }
 
             if (root.current_page == 3) : AboutPage {
-                // github_clicked => {
-                //     root.github_requested();
-                // }
-                // forum_clicked => {
-                //     root.forum_requested();
-                // }
-                // official_clicked => {
-                //     root.geph_site_requested();
-                // }
+                news_selected(news-title) => {
+                    root.news_requested(news-title);
+                }
             }
         }
 
@@ -210,7 +234,7 @@ export component GephWindow inherits Window {
     }
 
     // Placeholder for Server List Popup
-    PopupContainer {
+    ServerPopup {
         opened: root.server_popup_opened;
 
         y: Metrics.title_bar_height;
@@ -225,6 +249,15 @@ export component GephWindow inherits Window {
                 root.auto_selected();
                 root.server_popup_opened = false;
             }
+        }
+    }
+
+    // Popup to show News contents 
+    if news_opened : NewsPopup {
+        title: root.news_popup_title;
+        contents: root.news_popup_contents;
+        close => {
+            root.news_opened = false;
         }
     }
 }

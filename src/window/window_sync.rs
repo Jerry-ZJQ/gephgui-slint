@@ -9,6 +9,7 @@ use crate::ui_states::{
     UiServerSections,
     UiTunnelSettings,
     UiUserInfo,
+    UiRegistration,
 };
 
 use crate::ui_service::UiService;
@@ -27,9 +28,27 @@ use crate::{
     ProxySettings,
     LoginState,
     AccountStatus,
+    OfficialNews,
+    OfficialNewsEntry,
+    RegistrationInfo,
 };
+use crate::news;
 
 use slint::{ComponentHandle, SharedString, ModelRc, VecModel};
+
+/// Timestamped maintenance note (2026-11-23): synchronize the complete cached
+/// news queue into Slint; title remains the callback key for popup lookup.
+pub fn sync_news_to_ui(window: &GephWindow, raw_items: &[news::NewsItem]) {
+    let rows = news::to_display_items(raw_items).into_iter().map(|item| OfficialNewsEntry {
+        title: item.title.into(),
+        date: item.date.into(),
+        contents: item.contents_text.into(),
+        important: item.important,
+        links: ModelRc::default(),
+        link_labels: ModelRc::default(),
+    }).collect::<Vec<_>>();
+    window.global::<OfficialNews>().set_items(ModelRc::new(VecModel::from(rows)));
+}
 
 // Unify this enum later - using Slint definition only
 pub fn to_slint_conn_state(state: &UiConnState) -> ConnectionState {
@@ -82,8 +101,6 @@ fn sync_conn_info(window: &GephWindow, info: &UiConnInfo) {
         .collect();
 
     conn.set_sessions(ModelRc::new(VecModel::from(sessions)));
-    // conn.set_bridge_ip(info.bridge.clone().into());
-    // conn.set_protocol(info.protocol.clone().into());
 }
 
 fn sync_exit_selection(window: &GephWindow, selection: &UiExitSelection) {
@@ -175,9 +192,44 @@ pub fn sync_user_info(
     account_status.set_invite_code(invite_code.into());
 }
 
+fn sync_registration(window: &GephWindow, registration: &UiRegistration) {
+    window.set_registration(RegistrationInfo {
+        state: registration.state,
+        progress: registration.progress,
+        secret: registration.secret.clone().into(),
+        login_pending: registration.login_pending,
+        login_error_code: registration.login_error_code.clone().into(),
+        reg_error_code: registration.reg_error_code.clone().into(),
+    });
+}
+
 // start Slint sync
 pub fn start_sync(window: &GephWindow, service: Arc<UiService>) {
     let weak_window = window.as_weak();
+    
+    // Registration state sync
+    let mut registration_rx = service.subscribe_registration();
+    let weak_window_registration = weak_window.clone();
+    geph5_rt::spawn(async move {
+        {
+            let registration = registration_rx.borrow().clone();
+            let weak_window = weak_window_registration.clone();
+            let _ = slint::invoke_from_event_loop(move || {
+                if let Some(window) = weak_window.upgrade() {
+                    sync_registration(&window, &registration);
+                }
+            });
+        }
+        while registration_rx.changed().await.is_ok() {
+            let registration = registration_rx.borrow_and_update().clone();
+            let weak_window = weak_window_registration.clone();
+            let _ = slint::invoke_from_event_loop(move || {
+                if let Some(window) = weak_window.upgrade() {
+                    sync_registration(&window, &registration);
+                }
+            });
+        }
+    }).detach();
 
     // ConnInfo sync to Slint
     let weak_window_conn = weak_window.clone();

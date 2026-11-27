@@ -7,6 +7,7 @@ use serde_json::Value;
 use std::time::{SystemTime, UNIX_EPOCH};
 use std::collections::{BTreeMap, HashMap};
 
+use crate::RegState;
 
 // supporting functions for RpcRawStates impl
 fn current_unix() -> u64 {
@@ -585,6 +586,29 @@ impl Default for UiConnInfo {
             city: String::new(),
             exit: String::new(),
             sessions: Vec::new(),
+        }
+    }
+}
+
+#[derive(Clone)]
+pub struct UiRegistration {
+    pub state: RegState,
+    pub progress: f32,
+    pub secret: String,
+    pub login_pending: bool,
+    pub login_error_code: String,
+    pub reg_error_code: String,
+}
+
+impl Default for UiRegistration {
+    fn default() -> Self {
+        Self {
+            state: RegState::Unregistered,
+            progress: 0.0,
+            secret: String::new(),
+            login_pending: false,
+            login_error_code: String::new(),
+            reg_error_code: String::new(),
         }
     }
 }

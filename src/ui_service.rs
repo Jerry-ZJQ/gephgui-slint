@@ -19,7 +19,8 @@ use crate::ui_states::{
     UiServerSections,
     UiExitSelection,
     UiTunnelSettings,
-    UiConnState
+    UiConnState,
+    UiRegistration,
 };
 
 const NORMAL_INTERVAL: Duration = Duration::from_secs(1);
@@ -34,6 +35,9 @@ pub struct UiService {
     // login_state and watch channel
     login_state: Arc<RwLock<LoginState>>,   
     login_state_tx: watch::Sender<LoginState>,
+
+    // Registration UI state is kept outside page components so it survives page changes.
+    registration_tx: watch::Sender<UiRegistration>,
 
     // Latest raw state from backend/RPC.
     raw_state: Arc<tokio::sync::RwLock<RpcRawStates>>,
@@ -66,6 +70,7 @@ impl UiService {
 
         let (login_state_tx, _) =
             watch::channel(login_state);
+        let (registration_tx, _) = watch::channel(UiRegistration::default());
 
         let (user_info_tx, _) =
             watch::channel(UiUserInfo::default());
@@ -94,6 +99,7 @@ impl UiService {
             
             login_state: Arc::new(RwLock::new(login_state)),
             login_state_tx,
+            registration_tx,
 
             raw_state: Arc::new(RwLock::new(RpcRawStates::default())),
 
@@ -149,8 +155,11 @@ impl UiService {
             self.set_login_state(LoginState::LoggedIn).await;
 
         } else {
-            // Secret is None and set UI State to LoggedOut
-            self.set_login_state(LoginState::LoggedOut).await;
+            // Registration is an active account page state, not a logged-out reset.
+            // Keep it stable while no account secret exists yet.
+            if *self.login_state.read().await != LoginState::Registration {
+                self.set_login_state(LoginState::LoggedOut).await;
+            }
         }
 
         Ok(())
@@ -508,6 +517,14 @@ impl UiService {
 
     pub fn subscribe_login_state(&self) -> watch::Receiver<LoginState> {
         self.login_state_tx.subscribe()
+    }
+
+    pub fn subscribe_registration(&self) -> watch::Receiver<UiRegistration> {
+        self.registration_tx.subscribe()
+    }
+
+    pub fn set_registration(&self, registration: UiRegistration) {
+        let _ = self.registration_tx.send(registration);
     }
 
     // RPC State polling starter

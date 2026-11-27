@@ -4,7 +4,7 @@ import { Typography } from "../theme/typography.slint";
 import { Icons } from "../theme/resources.slint";
 
 import { CountryFlags } from "../theme/resources.slint";
-import { LoadLevel, ServerEntry, ServerSection } from "../ui_state.slint";
+import { LoadLevel, ServerEntry, ServerSection } from "../ui_states.slint";
 import { L10n } from "../l10n.slint";
 
 export component AutoButton inherits Rectangle {
@@ -36,14 +36,12 @@ export component AutoButton inherits Rectangle {
             height: parent.height - Metrics.padding_medium;
             width: self.height;
             y: (parent.height - self.height) / 2; 
-            background: transparent;
+
             clip: true;
             Image {
                 source: Icons.auto_conn;
                 width: parent.width;
                 height: parent.height;
-                horizontal-alignment: center;
-                vertical-alignment: center;
             }
         }
 
@@ -104,7 +102,7 @@ export component ServerButton inherits Rectangle {
             height: parent.height - Metrics.padding_medium *2;
             width: self.height * 3 / 2;
             y: (parent.height - self.height) / 2; 
-            background: transparent;
+
             clip: true;
             border-radius: Metrics.radius_flag;
 
@@ -152,8 +150,6 @@ export component ServerButton inherits Rectangle {
 }
 
 export component ServerDivider inherits Rectangle {
-
-    background: transparent;
     height: Metrics.server_button_height / 4;
 }
 
@@ -175,9 +171,6 @@ export component ServerSection inherits Rectangle {
     in property <[ServerEntry]> servers;
 
     callback server_button_clicked(country: string, city: string);
-
-    background: transparent;
-//    height: Metrics.server_button_height;
 
     VerticalLayout {
 

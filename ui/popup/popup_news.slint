@@ -1,0 +1,91 @@
+import { Colors } from "../theme/colors.slint";
+import { Metrics } from "../theme/metrics.slint";
+import { Typography } from "../theme/typography.slint";
+import { ScrollView } from "std-widgets.slint";
+import { Icons } from "../theme/resources.slint";
+import { IconButton } from "../controls/icon_button.slint";
+
+
+export component NewsPopup inherits Rectangle {
+    
+    in property <string> title: "News Title";
+    in property <string> contents: "News Contents";
+    
+    callback close();
+
+    // click non-content area to close news popup
+    popup_overlay_back := Rectangle {
+        background: #00000055;
+
+        TouchArea {
+            clicked => {
+                root.close();
+            }
+        }
+    }
+
+    content_card := Rectangle {
+        width: parent.width - 2 * Metrics.padding_extra;
+        height: parent.height - 2 * Metrics.padding_extra;
+        background: Colors.card;
+        border-color: Colors.divider;
+        border-width: Metrics.outline_slim;
+        border-radius: Metrics.radius_card;
+
+        // prevent closing of news popup when clicking the content area
+        popup_overlay_front := TouchArea {}
+
+        VerticalLayout {
+            padding-top: Metrics.padding_large;
+            padding-bottom: Metrics.padding_large;
+            padding-left: Metrics.padding_large;
+            padding-right: Metrics.padding_small;
+            spacing: Metrics.spacing_medium;
+
+            HorizontalLayout {
+                padding-right: Metrics.padding_medium;
+
+                Text {
+                    text: root.title;
+                    color: Colors.text_main;
+                    font-size: Typography.font_section;
+                    font-weight: Typography.weight_title;
+                    wrap: word-wrap;
+                }
+
+                Rectangle {
+                    horizontal-stretch: 1;
+                }
+
+                IconButton {
+                    height: 20px;
+                    width: self.height;
+                    btn_icon: Icons.close;
+                    btn_color: transparent;
+                    hollowed: false;
+                    clicked => {
+                        root.close();
+                    }
+                }
+            }
+
+            ScrollView {
+
+                VerticalLayout {
+                    padding-right: Metrics.padding_medium;
+
+                    Text {
+                        text: root.contents;
+                        color: Colors.text_main;
+                        font-size: Typography.font_sub_body;
+                        wrap: word-wrap;
+                    }
+                                        
+                    Rectangle {
+                        vertical-stretch: 1;
+                    }
+                }
+            }
+        }
+    }
+}

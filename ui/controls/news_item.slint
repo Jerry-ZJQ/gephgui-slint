@@ -2,17 +2,16 @@ import { Colors } from "../theme/colors.slint";
 import { Typography } from "../theme/typography.slint";
 import { Metrics } from "../theme/metrics.slint";
 
-export component NewsItem inherits Rectangle {
+// Component for Geph-slint update notice
+export component UpdateNotice inherits Rectangle {
 
-    in property <string> news_category: "[Geph-slint]";
-    in property <string> news_title: "News item";
-    in property <string> news_body: "News body";
+    in property <string> category: "[Geph-Slint]";
+    in property <string> title: "Title";
+    in property <string> summary: "Summary";
     in property <bool> clickable: false;
     in property <string> url: "https://github.com/Jerry-ZJQ/geph-slint-pkg";
     
     TouchArea {
-        width: parent.width;
-        height: parent.height;
 
         enabled: root.clickable;
         mouse-cursor: MouseCursor.pointer;
@@ -21,14 +20,14 @@ export component NewsItem inherits Rectangle {
             spacing: Metrics.spacing_tiny;
 
             Text {
-                text: root.news_category + " " + root.news_title;
+                text: root.category + " " + root.title;
                 font-size: Typography.font_body;
                 font-weight: Typography.weight_title;
                 color: Colors.text_main;
                 wrap: word-wrap;
             }
             Text {
-                text: root.news_body;
+                text: root.summary;
                 font-size: Typography.font_sub_body;
                 color: Colors.text_main;
                 wrap: word-wrap;
@@ -37,6 +36,44 @@ export component NewsItem inherits Rectangle {
 
         clicked => {
             Platform.open-url(root.url);
+        }
+    }
+}
+
+// Component for Geph official news display
+export component NewsItem inherits Rectangle {
+
+    in property <string> category: "[Geph-official]";
+    in property <string> title: "News title";
+    in property <string> summary: "News summary";
+    in property <bool> clickable: false;
+    callback selected(news_title: string);
+    
+    TouchArea {
+
+        enabled: root.clickable;
+        mouse-cursor: MouseCursor.pointer;
+
+        VerticalLayout {
+            spacing: Metrics.spacing_tiny;
+
+            Text {
+                text: root.category + root.title;
+                font-size: Typography.font_body;
+                font-weight: Typography.weight_title;
+                color: Colors.text_main;
+                wrap: word-wrap;
+            }
+            Text {
+                text: root.summary;
+                font-size: Typography.font_sub_body;
+                color: Colors.text_main;
+                wrap: word-wrap;
+            }
+        }
+
+        clicked => {
+            root.selected(root.title);
         }
     }
 }

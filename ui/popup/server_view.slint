@@ -6,10 +6,9 @@ import { CountryFlags } from "../theme/resources.slint";
 
 import { ServerButton, AutoButton, ServerSection, ServerDivider } from "../controls/server_panel.slint";
 
-import { ServerList } from "../ui_state.slint";
+import { ServerList } from "../ui_states.slint";
 
 export component ServerView inherits Rectangle {
-    background: transparent;
 
     callback server_selected(country: string, city: string);
     callback auto_clicked();

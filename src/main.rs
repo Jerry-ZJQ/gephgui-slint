@@ -11,11 +11,12 @@ mod window;
 mod tray;
 mod l10n;
 mod updater;
+mod news;
 
 #[cfg(any(target_os = "linux", target_os = "windows"))]
 mod bootstrap;
 
-use std::{sync::Arc};
+use std::sync::Arc;
 
 use manager::manager_reachable;
 use ui_service::{UiService};
@@ -32,8 +33,7 @@ fn main() -> Result<(), slint::PlatformError> {
 	// Create Slint Window
     let window = GephWindow::new()?;
 
-    // prevent 2nd GUI instance from being created
-    // by using a tiny TCP listener binding
+    // prevent 2nd GUI instance from being created by using a tiny TCP listener binding
     match start_single_instance_listener(window.as_weak()) {
         Ok(true) => {}
         Ok(false) => return Ok(()),
@@ -55,6 +55,10 @@ fn main() -> Result<(), slint::PlatformError> {
     // Check App update at startup and every 6 hours
     start_periodic_update_check(&window);
 
+    // Timestamped maintenance note (2026-11-23): news cache, fetch cadence,
+    // locale state, and Slint synchronization are encapsulated by news.rs.
+    let news_sync = news::start_news_sync(&window);
+
     // process Slint callback for language change
     // keep this callback process in main() for now
     // if more callbacks for both window & tray operations
@@ -72,6 +76,8 @@ fn main() -> Result<(), slint::PlatformError> {
         let language = label_to_language(label.as_str());
         if let Err(e) = apply_language(language, &window, &tray) {
             eprintln!("Language change failed: {e:#}");
+        } else {
+            news_sync.set_language(language);
         }
         let language_label = language_to_label(language);
         window.global::<L10n>().set_selected_label(language_label.into());
@@ -170,7 +176,7 @@ fn main() -> Result<(), slint::PlatformError> {
 }
 
 
-// An instance checker via tiny TCP listener
+// An instance checker via tiny TCP listener @127.0.0.1:8765
 const SINGLE_INSTANCE_PORT: u16 = 8765;
 
 fn start_single_instance_listener(
@@ -181,7 +187,7 @@ fn start_single_instance_listener(
     ) {
         Ok(server) => server,
 
-        // Port already occupied → another Geph instance is running.
+        // Port already occupied -> another Geph instance is running.
         Err(_) => {
             use std::io::Write;
 

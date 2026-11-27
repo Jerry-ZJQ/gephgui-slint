@@ -15,15 +15,15 @@ include!(concat!(env!("OUT_DIR"), "/l10n_resources.rs"));
 
 // load localization from embedded json resources
 pub fn load_localization(language: &str) -> Result<Localization> {
-    // en-US as default language and fallback
-    let english = get_language_json("en-US")
-        .expect("en-US.json must exist");
+    // en as default language and fallback
+    let english = get_language_json("en")
+        .expect("en.json must exist");
 
     let mut values: HashMap<String, String> =
         serde_json::from_str(english)?;
 
-    // load target language and fallback to en-US if not supported
-    if language != "en-US" {
+    // load target language and fallback to en if not supported
+    if language != "en" {
         if let Some(content) = get_language_json(language) {
             let translated: HashMap<String, String> =
                 serde_json::from_str(content)?;
@@ -73,10 +73,10 @@ pub const AVAILABLE_LANGUAGES: &[&str] = &[
 // update this mapping if new languages added
 pub fn label_to_language(label: &str) -> &'static str {
     match label {
-        "English" => "en-US",
+        "English" => "en",
         "简体中文" => "zh-CN",
         "繁體中文" => "zh-TW",
-        _ => "en-US",
+        _ => "en",
     }
 }
 
@@ -84,7 +84,7 @@ pub fn label_to_language(label: &str) -> &'static str {
 // update this mapping if new languages added
 pub fn language_to_label(language: &str) -> &'static str {
     match language {
-        "en-US" => "English",
+        "en" => "English",
         "zh-CN" => "简体中文",
         "zh-TW" => "繁體中文",
         _ => "English",
@@ -99,7 +99,7 @@ pub fn sys_locale_mapping(locale: &str) -> &'static str {
         s if s.starts_with("zh-Hant") => "zh-TW",
         s if s == "zh" || s.starts_with("zh-") => "zh-CN",
         // s if s == "ja" || s.starts_with("ja-") => "ja-JP",
-        _ => "en-US",
+        _ => "en",
     }
 }
 
@@ -117,13 +117,13 @@ pub fn init_l10n(window: &GephWindow, tray: &GephTray) {
     // Get user preferred language from user-prefs.json
     // if no preferred language, get system locale to set default language
     // Get system locale to set language for first startup
-    // Fall back to en-US if preferred language is not available,
+    // Fall back to en if preferred language is not available,
     // or sys_locale doesn't match with available languages
     let language = if let Some(value) = user::load_user_prefs("language") {
         println!("Loaded language is: {}", value);
         value
     } else {
-        let locale = sys_locale::get_locale().unwrap_or_else(|| String::from("en-US"));
+        let locale = sys_locale::get_locale().unwrap_or_else(|| String::from("en"));
         println!("Current sys locale is: {}", locale);
         sys_locale_mapping(&locale).to_string()
     };
