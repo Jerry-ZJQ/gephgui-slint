@@ -1,17 +1,21 @@
 import { Colors } from "../theme/colors.slint";
 import { Metrics } from "../theme/metrics.slint";
 import { Typography } from "../theme/typography.slint";
-import { ScrollView } from "std-widgets.slint";
+import { ScrollView, HorizontalBox } from "std-widgets.slint";
 import { Icons } from "../theme/resources.slint";
 import { IconButton } from "../controls/icon_button.slint";
+import { L10n } from "../l10n.slint";
 
 
-export component NewsPopup inherits Rectangle {
+export component ContentsPopup inherits Rectangle {
     
     in property <string> title: "News Title";
     in property <string> contents: "News Contents";
+
+    private property <bool> contents_copied: false;
     
     callback close();
+    callback copy_contents(contents: string);
 
     // click non-content area to close news popup
     popup_overlay_back := Rectangle {
@@ -40,7 +44,7 @@ export component NewsPopup inherits Rectangle {
             padding-bottom: Metrics.padding_large;
             padding-left: Metrics.padding_large;
             padding-right: Metrics.padding_small;
-            spacing: Metrics.spacing_medium;
+            spacing: Metrics.spacing_large;
 
             HorizontalLayout {
                 padding-right: Metrics.padding_medium;
@@ -83,6 +87,44 @@ export component NewsPopup inherits Rectangle {
                                         
                     Rectangle {
                         vertical-stretch: 1;
+                    }
+                }
+            }
+
+            HorizontalLayout {
+                padding-right: Metrics.padding_medium;
+                spacing: Metrics.spacing_medium;
+                
+                Rectangle {
+                    horizontal-stretch: 1;
+                }
+
+                Text {
+                    text: L10n.text.copy-to-clipboard;
+                    color: Colors.text_main;
+                    font-size: Typography.font_sub_body;
+                    font-weight: Typography.weight_title;
+                    wrap: word-wrap;
+                }
+
+                copy_contents := IconButton {
+                    height: Typography.font_section;
+                    width: self.height;
+                    hollowed: false;
+                    btn_icon: root.contents_copied ? Icons.check : Icons.copy;
+                    btn_color: transparent;
+                    clicked => {
+                        root.copy_contents(root.contents);
+                        root.contents_copied = true;
+                        self.click_enabled = false;
+                    }
+                    Timer {
+                        interval: 2000ms;
+                        running: root.contents_copied;
+                        triggered => {
+                            root.contents_copied = false;
+                            copy_contents.click_enabled = true;
+                        }
                     }
                 }
             }

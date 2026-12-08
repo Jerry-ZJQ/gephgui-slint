@@ -1,6 +1,6 @@
 [package]
 name = "gephgui-slint"
-version = "0.4.0"
+version = "0.5.0"
 edition = "2024"
 
 [dependencies]
@@ -51,6 +51,8 @@ winres = "0.1.12"
 
 [patch.crates-io]
 blind-rsa-signatures = { path = "patches/blind-rsa-signatures-0.15.2" }
+i-slint-core = { path = "patches/slint-1.19.1/i-slint-core" }
+i-slint-backend-winit = { path = "patches/slint-1.19.1/i-slint-backend-winit" }
 
 [profile.dev]
 opt-level = 1

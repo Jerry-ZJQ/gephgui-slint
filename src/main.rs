@@ -55,6 +55,14 @@ fn main() -> Result<(), slint::PlatformError> {
     // Check App update at startup and every 6 hours
     start_periodic_update_check(&window);
 
+    // Experiment for debug log fetch
+    // geph5_rt::spawn(async {
+    //     match manager::fetch_debug_log().await {
+    //         Ok(logs) => println!("Fetched {} log lines", logs.len()),
+    //         Err(err) => eprintln!("Fetching debug logs failed: {err:#}"),
+    //     }
+    // }).detach();
+
     // Timestamped maintenance note (2026-11-23): news cache, fetch cadence,
     // locale state, and Slint synchronization are encapsulated by news.rs.
     let news_sync = news::start_news_sync(&window);
@@ -86,10 +94,16 @@ fn main() -> Result<(), slint::PlatformError> {
     // Show window by clicking Show Geph in Tray
     tray.on_show_window({
         let weak_window = window.as_weak();
-
         move || {
             if let Some(window) = weak_window.upgrade() {
                 window.show().unwrap();
+                // restore window from (if) minimized
+                window.window().set_minimized(false);
+                // Best-effort request: platform backends may ignore activation
+                // when the OS or window manager does not permit focus changes.
+                if let Err(error) = window.window().request_activate() {
+                    eprintln!("Failed to activate main window: {error}");
+                }
             }
         }
     });

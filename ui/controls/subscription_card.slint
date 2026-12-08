@@ -17,6 +17,7 @@ export component SubscriptionCard inherits Rectangle {
         ? Icons.plus_icon
         : Icons.free_icon;
     in property <string> level_title: AccountStatus.account_level;
+    in property <bool> recurring: AccountStatus.recurring;
 
     callback upgrade_clicked();
 
@@ -74,7 +75,7 @@ export component SubscriptionCard inherits Rectangle {
                             }
 
                             Text {
-                                text: level_title;
+                                text: (root.recurring ? L10n.text.recurring : "") + level_title;
                                 font-size: Typography.font_section;
                                 font-weight: Typography.weight_title;
                                 color: Colors.text_main;
@@ -109,17 +110,19 @@ export component SubscriptionCard inherits Rectangle {
                             VerticalLayout {
 
                                 Text {
-                                    text: L10n.text.expire + AccountStatus.expire_date;
+                                    text: (root.recurring ? L10n.text.next-recurrence : L10n.text.expire) + AccountStatus.expire_date;
                                     font-size: Typography.font_body;
                                     color: Colors.text_main;
                                     wrap: word-wrap;
+                                    vertical-alignment: center;
                                 }
 
-                                Text {
+                                if !root.recurring : Text {
                                     text: L10n.text.days-remain + AccountStatus.remaining_days;
                                     font-size: Typography.font_body;
                                     color: Colors.text_main;
                                     wrap: word-wrap;
+                                    vertical-alignment: center;
                                 }
                             }
                         }

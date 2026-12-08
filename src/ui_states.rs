@@ -179,10 +179,13 @@ impl RpcRawStates {
                 ),
             };
 
+        let recurring = self.user_info.recurring;
+
         UiUserInfo {
             account_level,
             expire_date,
             remaining_days,
+            recurring,
             remaining_usage,
             remaining_percent,
             renew_date,
@@ -440,6 +443,7 @@ impl RpcRawStates {
 pub struct UiUserInfo {
     pub account_level: String,
     pub expire_date: String,
+    pub recurring: bool,
     pub remaining_days: String,
     pub remaining_usage: String,
     pub remaining_percent: f32,
@@ -451,6 +455,7 @@ impl Default for UiUserInfo {
         Self {
             account_level: String::new(),
             expire_date: String::new(),
+            recurring: false,
             remaining_days: String::new(),
             remaining_usage: String::new(),
             remaining_percent: 1.0,
@@ -590,7 +595,7 @@ impl Default for UiConnInfo {
     }
 }
 
-#[derive(Clone)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct UiRegistration {
     pub state: RegState,
     pub progress: f32,

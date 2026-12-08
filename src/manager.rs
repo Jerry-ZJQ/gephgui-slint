@@ -429,20 +429,37 @@ pub async fn poll_registration(task_id: i64) -> anyhow::Result<RegistrationPoll>
     Ok(RegistrationPoll::Pending { progress: progress as f32 })
 }
 
-// Delete Account via broker_rpc
-// pub async fn delete_account(secret: String) -> anyhow::Result<serde_json::Value> {
-//     let request = JrpcRequest {
-//         jsonrpc: "2.0".into(),
-//         method: "daemon_rpc".into(),
-//         params: vec![
-//             json!("broker_rpc"),
-//             json!(["delete_account", [secret]]),
-//         ],
-//         id: JrpcId::String("req_account_delete".into()),
-//     };
-//     println!("Starting account delete...");
-//     let resp = call_daemon_rpc(request).await?;
-//     println!("Account delete request sent!");
-//     println!("[RPC resp]: {resp:?}");
-//     Ok(resp)
-// }
+// [not used yet] Delete Account via broker_rpc
+pub async fn delete_account(secret: String) -> anyhow::Result<serde_json::Value> {
+    let request = JrpcRequest {
+        jsonrpc: "2.0".into(),
+        method: "daemon_rpc".into(),
+        params: vec![
+            json!("broker_rpc"),
+            json!(["delete_account", [secret]]),
+        ],
+        id: JrpcId::String("req_account_delete".into()),
+    };
+    println!("Starting account delete...");
+    let resp = call_daemon_rpc(request).await?;
+    println!("Account delete request sent!");
+    println!("[RPC resp]: {resp:?}");
+    Ok(resp)
+}
+
+// [not used yet] Fetch recent debug logs from Daemon manager
+#[allow(dead_code)]
+pub async fn fetch_debug_log() -> anyhow::Result<Vec<String>> {
+    println!("Fetching recent logs from daemon...");
+    
+    let request = JrpcRequest {
+        jsonrpc: "2.0".into(),
+        method: "recent_logs".into(),
+        params: vec![],
+        id: JrpcId::String("req_geph_logs".into()),
+    };
+
+    let resp = call_daemon_rpc(request).await?;
+    // println!("[RPC resp]: {resp:?}");
+    Ok(resp)
+}

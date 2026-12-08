@@ -31,6 +31,8 @@
     "account_secret": "Account Secret",
     "account_level": "Account Level",
     "plus_expire": "Plus Expire",
+    "recurring": "Recurring ",
+    "next_recurrence": "Next recurrence: ",
     "invite_code": "Invite Code",
     "free_note": "Free user is limited to 3G mobile network level speed (~1Mbps). Upgrade to Plus for unlimited speed! (Click Upgrade and jump to Geph official site for purchase)",
     "login": "Log In",
@@ -107,5 +109,6 @@
     "go_for_update": " - click to download from Github",
     "app_intro": "Gephgui-slint is a GUI for the Geph VPN, developed with the Slint toolkit and runs as an open-source (GPLv3) native Rust App. Providing a better user experience than the Geph official WebUI client App (gephgui-wry).",
     "geph_official": "[Geph-official] ",
-    "important": "[Important]"
+    "important": "[Important]",
+    "copy_to_clipboard": "Copy to clipboard"
 }

@@ -383,7 +383,16 @@ fn explain_dialog() -> bool {
         .set_description(body)
         .set_buttons(MessageButtons::OkCancelCustom(setup.into(), quit.into()))
         .show();
-    matches!(result, MessageDialogResult::Custom(label) if label == setup)
+    // On Windows, rfd's native Ok/Cancel dialog may display the affirmative
+    // button using the system-localized label (for example, "确认") and report
+    // MessageDialogResult::Ok even though OkCancelCustom was configured with a
+    // custom affirmative label. Accept that result while retaining the Custom
+    // path for backends that preserve custom button IDs.
+    match result {
+        MessageDialogResult::Ok => true,
+        MessageDialogResult::Custom(label) => label == setup,
+        _ => false,
+    }
 }
 
 /// Report an install failure and offer to retry. Returns `true` to retry.

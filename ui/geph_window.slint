@@ -38,7 +38,7 @@ import "resources/fonts/InterVariable.ttf";
 import "resources/fonts/InterVariable-italic.ttf";
 
 import { Localization, L10n } from "l10n.slint";
-import { NewsPopup } from "popup/popup_news.slint";
+import { ContentsPopup } from "popup/popup_contents.slint";
 export { Localization, L10n } from "l10n.slint";
 
 // export globals for Rust sync & callbacks
@@ -110,6 +110,7 @@ export component GephWindow inherits Window {
     callback copy_inv_code_requested();
 
     callback news_requested(news_title: string);
+    callback copy_contents_requested(contents: string);
 
     title: "Geph";
 
@@ -253,11 +254,16 @@ export component GephWindow inherits Window {
     }
 
     // Popup to show News contents 
-    if news_opened : NewsPopup {
+    if news_opened : ContentsPopup {
         title: root.news_popup_title;
         contents: root.news_popup_contents;
+
         close => {
             root.news_opened = false;
+        }
+
+        copy_contents(contents) => {
+            root.copy_contents_requested(contents);
         }
     }
 }

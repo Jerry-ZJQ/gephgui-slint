@@ -540,15 +540,24 @@ pub fn register_callbacks(window: &GephWindow, ui_svc: Arc<UiService>) {
         }
     });
 
+    // callback processing for copying popup contents to clipboard
+    let copy_contents_service = Arc::clone(&service);
+        window.on_copy_contents_requested(move |contents| {
+            let _service = &copy_contents_service;
+            if let Err(error) = copy_to_clipboard(contents.as_str()) {
+                eprintln!("Failed to copy newly registered secret: {error:#}");
+            }
+    });
+
     // callback for delete account
-    // let delete_account_service = service.clone();
-    // window.on_delete_account_requested(move || {
-    //     let service = Arc::clone(&delete_account_service);
-    //     geph5_rt::spawn(async move {
-    //         let secret = service.current_secret().await.unwrap();
+    let delete_account_service = service.clone();
+    window.on_delete_account_requested(move || {
+        let service = Arc::clone(&delete_account_service);
+        geph5_rt::spawn(async move {
+            let secret = service.current_secret().await.unwrap();
             
-    //         let _ = manager::delete_account(secret).await;
-    //         eprintln!("Account deleted!");
-    //     }).detach();
-    // });
+            let _ = manager::delete_account(secret).await;
+            eprintln!("Account deleted!");
+        }).detach();
+    });
 }

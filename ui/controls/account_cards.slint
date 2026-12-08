@@ -115,6 +115,7 @@ export component AccountInfoCard inherits Rectangle {
     in property <string> account_level: AccountStatus.account_level;
     in property <string> plus_expire_date: AccountStatus.expire_date;
     in property <string> invite_code: AccountStatus.invite_code;
+    in property <bool> recurring: AccountStatus.recurring;
     private property <bool> secret_reveal: false;
     private property <bool> cd_secret: false;
     private property <bool> cd_inv_code: false;
@@ -223,7 +224,7 @@ export component AccountInfoCard inherits Rectangle {
                             color: Colors.text_main;
                         }
                         Text {
-                            text: account_level;
+                            text: (root.recurring ? L10n.text.recurring : "") + account_level;
                             font-size: Typography.font_body;
                             color: Colors.text_main;
                         }
@@ -231,7 +232,9 @@ export component AccountInfoCard inherits Rectangle {
 
                     if account_level == "Plus" : Row {
                         Text {
-                            text: L10n.text.plus-expire;
+                            text: root.recurring
+                                ? L10n.text.next-recurrence
+                                : L10n.text.plus-expire;
                             font-size: Typography.font_body;
                             font-weight: Typography.weight_title;
                             color: Colors.text_main;

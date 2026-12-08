@@ -131,7 +131,14 @@ impl UiService {
         let ui_conn_info = raw_state.to_ui_conn_info();
         // println!("[UiRpc] UiConnInfo: {ui_conn_info:?}");
 
-        let _ = self.conn_info_tx.send(ui_conn_info);
+        self.conn_info_tx.send_if_modified(|current| {
+            if *current == ui_conn_info {
+                false
+            } else {
+                *current = ui_conn_info;
+                true
+            }
+        });
         Ok(())
     }
 
@@ -151,7 +158,9 @@ impl UiService {
 
             // println!("[UiRpc] UiUserInfo: {ui_user_info:?}");
 
-            let _ = self.user_info_tx.send(ui_user_info);
+            self.user_info_tx.send_if_modified(|current| {
+                if *current == ui_user_info { false } else { *current = ui_user_info; true }
+            });
             self.set_login_state(LoginState::LoggedIn).await;
 
         } else {
@@ -181,8 +190,12 @@ impl UiService {
         // println!("[UiRpc] UiTunnelSettings: {ui_tunnel_settings:?}");
         // println!("[UiRpc] UiServerSelection: {ui_server_selection:?}");
 
-        let _ = self.tunnel_settings_tx.send(ui_tunnel_settings);
-        let _ = self.server_selection_tx.send(ui_server_selection);
+        self.tunnel_settings_tx.send_if_modified(|current| {
+            if *current == ui_tunnel_settings { false } else { *current = ui_tunnel_settings; true }
+        });
+        self.server_selection_tx.send_if_modified(|current| {
+            if *current == ui_server_selection { false } else { *current = ui_server_selection; true }
+        });
 
         Ok(())
     }
@@ -207,7 +220,9 @@ impl UiService {
 
         // println!("[UiRpc] UiServerSections: {ui_server_sections:?}");
 
-        let _ = self.server_sections_tx.send(ui_server_sections);
+        self.server_sections_tx.send_if_modified(|current| {
+            if *current == ui_server_sections { false } else { *current = ui_server_sections; true }
+        });
         // check and process server selection fallback
         self.account_downgrade_fallback().await;
 
@@ -524,7 +539,9 @@ impl UiService {
     }
 
     pub fn set_registration(&self, registration: UiRegistration) {
-        let _ = self.registration_tx.send(registration);
+        self.registration_tx.send_if_modified(|current| {
+            if *current == registration { false } else { *current = registration; true }
+        });
     }
 
     // RPC State polling starter
@@ -588,7 +605,9 @@ impl UiService {
     pub async fn set_login_state(&self, target_state: LoginState) {
         // println!("[UiService] LoginState -> {:?}", target_state);
         *self.login_state.write().await = target_state;
-        let _ = self.login_state_tx.send(target_state);
+        self.login_state_tx.send_if_modified(|current| {
+            if *current == target_state { false } else { *current = target_state; true }
+        });
     }
 
     pub async fn set_secret(&self, secret: String) {

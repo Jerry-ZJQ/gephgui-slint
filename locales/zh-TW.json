@@ -31,6 +31,8 @@
   "account_secret": "帳戶密鑰",
   "account_level": "帳戶等級",
   "plus_expire": "Plus 到期",
+  "recurring": "自動續費 ",
+  "next_recurrence": "下次續費：",
   "invite_code": "邀請碼",
   "free_note": "免費帳戶限制為 3G 行動網路速度（～1Mbps），僅支援基本網頁瀏覽。升級至 Plus 即可享有更快連線速度！（點選升級跳轉至迷霧通官方頁面購買）",
   "login": "登入帳戶",
@@ -107,5 +109,6 @@
   "go_for_update": " - 點選跳轉至 Github 下載",
   "app_intro": "Gephgui-slint 是為迷霧通 VPN 開發的圖形介面，使用 Slint toolkit 構建的開源（GPLv3）原生 Rust App。致力於提供比迷霧通官方 WebUI 客戶端（gephgui-wry）更優秀的使用體驗。",
   "geph_official": "[迷霧通官方] ",
-  "important": "[重要]"
+  "important": "[重要]",
+  "copy_to_clipboard": "複製到剪切板"
 }
