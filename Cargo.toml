@@ -1,6 +1,6 @@
 [package]
 name = "gephgui-slint"
-version = "0.5.0"
+version = "0.5.1"
 edition = "2024"
 
 [dependencies]
@@ -31,6 +31,9 @@ url = "2.5.8"
 arboard = "3.7.0"
 reqwest = { version = "0.12", features = ["json"] }
 semver = "1"
+hmac-sha256 = "1.1.16"
+hex = "0.4.3"
+dirs = "7.0.0"
 
 [build-dependencies]
 slint-build = "=1.19.1"

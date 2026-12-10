@@ -18,14 +18,15 @@ fn settings_path() -> anyhow::Result<PathBuf> {
 
 #[cfg(target_os = "windows")]
 fn settings_path() -> anyhow::Result<PathBuf> {
-    Ok(PathBuf::from(
-        r"C:\ProgramData\geph",
-    ))
+    Ok(std::env::var_os("ProgramData")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from(r"C:\ProgramData"))
+        .join("geph"))
 }
 
 #[cfg(target_os = "linux")]
 fn settings_path() -> anyhow::Result<PathBuf> {
-    // Linux path of Geph settings.json
+    Ok(PathBuf::from("/var/lib/geph"))
 }
 
 // Load secret from local store settings.json
@@ -190,17 +191,6 @@ pub fn open_billing_page(secret: &str) -> anyhow::Result<()> {
     webbrowser::open(&url)?;
     Ok(())
 }
-
-// in-App urls
-// pub const GITHUB_URL: &str = "https://github.com/Jerry-ZJQ/geph-slint-pkg";
-// pub const GEPH_WEBSITE_URL: &str = "https://geph.io/";
-// pub const GEPH_FORUM_URL: &str = "https://community.geph.io/t/topic/22395";
-
-// Common function to open a url as args
-// pub fn open_url(url: &str) -> anyhow::Result<()> {
-//     webbrowser::open(url)?;
-//     Ok(())
-// }
 
 // Copy texts to OS clipboard
 pub fn copy_to_clipboard(text: &str) -> Result<()> {
